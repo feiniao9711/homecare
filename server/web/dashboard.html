@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>homecare 管理后台</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f0f2f5; min-height: 100vh; }
+    .header { background: #1a1a2e; color: #fff; padding: 16px 24px;
+      display: flex; justify-content: space-between; align-items: center; }
+    .header h2 { font-size: 18px; }
+    .header-right { display: flex; gap: 16px; align-items: center; font-size: 14px; }
+    .logout-btn { padding: 6px 16px; background: #ff4d4f; color: #fff; border: none;
+      border-radius: 4px; cursor: pointer; }
+    .logout-btn:hover { background: #ff7875; }
+    .container { max-width: 1200px; margin: 24px auto; padding: 0 24px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 24px; }
+    .tab { padding: 10px 24px; background: #fff; border: 1px solid #d9d9d9;
+      border-radius: 6px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+    .tab.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .panel { background: #fff; border-radius: 8px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+    .panel h3 { margin-bottom: 20px; color: #1a1a2e; }
+    .form-row { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: flex-end; }
+    .form-row input, .form-row select { padding: 8px 12px; border: 1px solid #d9d9d9; border-radius: 6px; font-size: 14px; }
+    .btn { padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+    .btn-primary { background: #1890ff; color: #fff; }
+    .btn-primary:hover { background: #40a9ff; }
+    .btn-danger { background: #ff4d4f; color: #fff; }
+    .btn-danger:hover { background: #ff7875; }
+    table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+    th, td { padding: 12px; text-align: left; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+    th { background: #fafafa; color: #555; font-weight: 500; }
+    .toast { position: fixed; top: 24px; right: 24px; padding: 12px 24px;
+      border-radius: 6px; color: #fff; font-size: 14px; display: none; z-index: 999; }
+    .toast.success { background: #52c41a; }
+    .toast.error { background: #ff4d4f; }
+    .code { font-family: monospace; background: #f5f5f5; padding: 2px 8px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h2>homecare 管理后台</h2>
+    <div class="header-right">
+      <span id="adminName"></span>
+      <button class="logout-btn" onclick="logout()">退出登录</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="tabs">
+      <div class="tab active" data-tab="groups">群组管理</div>
+      <div class="tab" data-tab="blacklist">黑名单</div>
+      <div class="tab" data-tab="email">通知设置</div>
+    </div>
+
+    <!-- 群组管理 -->
+    <div class="panel" id="panel-groups">
+      <h3>创建群组</h3>
+      <div class="form-row">
+        <input type="text" id="groupName" placeholder="群组名称">
+        <input type="text" id="groupPassword" placeholder="群组密码（至少4位）">
+        <button class="btn btn-primary" onclick="createGroup()">创建群组</button>
+      </div>
+      <h3 style="margin-top: 32px;">群组列表</h3>
+      <table id="groupsTable">
+        <thead><tr><th>群组 ID</th><th>名称</th><th>创建时间</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- 黑名单 -->
+    <div class="panel" id="panel-blacklist" style="display:none;">
+      <h3>添加黑名单</h3>
+      <div class="form-row">
+        <input type="text" id="blPhone" placeholder="手机号">
+        <input type="text" id="blName" placeholder="姓名（可选）">
+        <button class="btn btn-primary" onclick="addBlacklist()">添加</button>
+      </div>
+      <h3 style="margin-top: 32px;">黑名单列表（最近3天）</h3>
+      <table id="blacklistTable">
+        <thead><tr><th>ID</th><th>手机号</th><th>姓名</th><th>加入时间</th><th>操作</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- 通知设置 -->
+    <div class="panel" id="panel-email" style="display:none;">
+      <h3>通知邮箱设置</h3>
+      <div class="form-row">
+        <input type="email" id="notifyEmail" placeholder="管理员邮箱" style="width:320px;">
+        <button class="btn btn-primary" onclick="setEmail()">保存</button>
+      </div>
+      <h3 style="margin-top: 32px;">当前邮箱</h3>
+      <table id="emailTable">
+        <thead><tr><th>ID</th><th>邮箱</th><th>添加时间</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = '/api/admin';
+    let token = sessionStorage.getItem('admin_token');
+
+    if (!token) {
+      window.location.href = '/admin/login';
+    }
+
+    document.getElementById('adminName').textContent = sessionStorage.getItem('admin_name') || '管理员';
+
+    function authHeaders() {
+      return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` };
+    }
+
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = `toast ${type}`;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3000);
+    }
+
+    async function api(method, path, body) {
+      const res = await fetch(`${API}${path}`, {
+        method, headers: authHeaders(),
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json();
+      if (data.code === 401) { window.location.href = '/admin/login'; return null; }
+      return data;
+    }
+
+    function logout() {
+      sessionStorage.clear();
+      window.location.href = '/admin/login';
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const panelId = tab.dataset.tab;
+        document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
+        document.getElementById(`panel-${panelId}`).style.display = 'block';
+        if (panelId === 'groups') loadGroups();
+        if (panelId === 'blacklist') loadBlacklist();
+        if (panelId === 'email') loadEmails();
+      });
+    });
+
+    // 群组
+    async function createGroup() {
+      const name = document.getElementById('groupName').value.trim();
+      const password = document.getElementById('groupPassword').value.trim();
+      if (!name || !password) return showToast('请填写完整信息', 'error');
+      if (password.length < 4) return showToast('密码至少4位', 'error');
+      const data = await api('POST', '/groups', { name, password });
+      if (data && data.code === 0) {
+        showToast(`群组创建成功！ID: ${data.data.group_id}，密码: ${data.data.password}`);
+        document.getElementById('groupName').value = '';
+        document.getElementById('groupPassword').value = '';
+        loadGroups();
+      } else {
+        showToast(data?.message || '创建失败', 'error');
+      }
+    }
+
+    async function loadGroups() {
+      const data = await api('GET', '/groups');
+      if (!data || data.code !== 0) return;
+      const tbody = document.querySelector('#groupsTable tbody');
+      tbody.innerHTML = data.data.map(g => `
+        <tr>
+          <td><span class="code">${g.id}</span></td>
+          <td>${g.name}</td>
+          <td>${new Date(g.created_at).toLocaleString()}</td>
+          <td>
+            <button class="btn btn-primary" style="margin-right:8px;" onclick="editGroup('${g.id}')">修改密码</button>
+            <button class="btn btn-danger" onclick="deleteGroup('${g.id}')">删除</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function editGroup(id) {
+      const pwd = prompt('请输入新密码（至少4位）：');
+      if (!pwd || pwd.length < 4) return showToast('密码至少4位', 'error');
+      const data = await api('PUT', `/groups/${id}`, { new_password: pwd });
+      if (data && data.code === 0) showToast('密码已更新');
+      else showToast(data?.message || '更新失败', 'error');
+    }
+
+    async function deleteGroup(id) {
+      showToast('请使用踢出成员功能管理群组成员', 'error');
+    }
+
+    // 黑名单
+    async function loadBlacklist() {
+      const data = await api('GET', '/blacklist');
+      if (!data || data.code !== 0) return;
+      const tbody = document.querySelector('#blacklistTable tbody');
+      tbody.innerHTML = data.data.map(b => `
+        <tr>
+          <td>${b.id}</td>
+          <td>${b.phone}</td>
+          <td>${b.unique_name || '-'}</td>
+          <td>${new Date(b.created_at).toLocaleString()}</td>
+          <td><button class="btn btn-danger" onclick="removeBlacklist(${b.id})">移除</button></td>
+        </tr>
+      `).join('');
+    }
+
+    async function addBlacklist() {
+      const phone = document.getElementById('blPhone').value.trim();
+      const name = document.getElementById('blName').value.trim();
+      if (!phone) return showToast('请输入手机号', 'error');
+      const data = await api('POST', '/blacklist', { phone, unique_name: name || undefined });
+      if (data && data.code === 0) {
+        showToast('已加入黑名单');
+        document.getElementById('blPhone').value = '';
+        document.getElementById('blName').value = '';
+        loadBlacklist();
+      } else showToast(data?.message || '操作失败', 'error');
+    }
+
+    async function removeBlacklist(id) {
+      const data = await api('DELETE', `/blacklist/${id}`);
+      if (data && data.code === 0) { showToast('已移除'); loadBlacklist(); }
+    }
+
+    // 邮箱
+    async function setEmail() {
+      const email = document.getElementById('notifyEmail').value.trim();
+      if (!email) return showToast('请输入邮箱', 'error');
+      const data = await api('PUT', '/email', { email });
+      if (data && data.code === 0) { showToast('邮箱已保存'); loadEmails(); }
+    }
+
+    async function loadEmails() {
+      const data = await api('GET', '/email');
+      if (!data || data.code !== 0) return;
+      const tbody = document.querySelector('#emailTable tbody');
+      tbody.innerHTML = data.data.map(e => `
+        <tr><td>${e.id}</td><td>${e.email}</td><td>${new Date(e.created_at).toLocaleString()}</td></tr>
+      `).join('');
+    }
+
+    // 初始加载
+    loadGroups();
+  </script>
+</body>
+</html>

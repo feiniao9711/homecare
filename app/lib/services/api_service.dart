@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:homecare/config/api.dart';
 
 class ApiException implements Exception {
   final String message;

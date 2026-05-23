@@ -16,9 +16,7 @@ class LocationService {
           hasPermission == LocationPermission.deniedForever) {
         await Geolocator.requestPermission();
       }
-      return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
-      );
+      return await Geolocator.getCurrentPosition();
     } catch (e) {
       return null;
     }
@@ -30,7 +28,7 @@ class LocationService {
       final pos = await getCurrentPosition();
       if (pos != null) {
         try {
-          await _api.post(ApiConfig.locations + '/upload', {
+          await _api.post('${ApiConfig.locations}/upload', {
             'latitude': pos.latitude,
             'longitude': pos.longitude,
           });
@@ -40,7 +38,7 @@ class LocationService {
     // 立即上传一次
     getCurrentPosition().then((pos) {
       if (pos != null) {
-        _api.post(ApiConfig.locations + '/upload', {
+        _api.post('${ApiConfig.locations}/upload', {
           'latitude': pos.latitude,
           'longitude': pos.longitude,
         });

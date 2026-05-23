@@ -22,7 +22,7 @@ class GroupProvider extends ChangeNotifier {
     _loading = true;
     notifyListeners();
     try {
-      final res = await _api.get(ApiConfig.groups + '/my');
+      final res = await _api.get('${ApiConfig.groups}/my');
       _groups = (res['data'] as List).map((e) => Group.fromJson(e)).toList();
       _error = null;
     } catch (e) {
@@ -37,7 +37,7 @@ class GroupProvider extends ChangeNotifier {
     _error = null;
     notifyListeners();
     try {
-      await _api.post(ApiConfig.groups + '/join', {
+      await _api.post('${ApiConfig.groups}/join', {
         'group_id': groupId,
         'password': password,
       });

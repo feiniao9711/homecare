@@ -22,7 +22,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await _api.post(ApiConfig.auth + '/register', {
+      final res = await _api.post('${ApiConfig.auth}/register', {
         'phone': phone,
         'unique_name': uniqueName,
       });
@@ -52,7 +52,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final res = await _api.post(ApiConfig.auth + '/login', {
+      final res = await _api.post('${ApiConfig.auth}/login', {
         'phone': phone,
         'code': code,
       });
@@ -82,7 +82,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<bool> sendCode(String phone) async {
     try {
-      await _api.post(ApiConfig.auth + '/send-code', {'phone': phone});
+      await _api.post('${ApiConfig.auth}/send-code', {'phone': phone});
       return true;
     } catch (e) {
       _error = e.toString();

@@ -15,7 +15,6 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _phoneCtrl = TextEditingController();
   final _codeCtrl = TextEditingController();
-  bool _codeSent = false;
   int _countdown = 0;
 
   @override
@@ -36,7 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final auth = context.read<AuthProvider>();
     final ok = await auth.sendCode(phone);
     if (ok && mounted) {
-      setState(() { _codeSent = true; _countdown = 60; });
+      setState(() { _countdown = 60; });
       _startCountdown();
     }
   }

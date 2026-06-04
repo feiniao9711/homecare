@@ -10,27 +10,27 @@ class JoinGroupScreen extends StatefulWidget {
 }
 
 class _JoinGroupScreenState extends State<JoinGroupScreen> {
-  final _idCtrl = TextEditingController();
+  final _nameCtrl = TextEditingController();
   final _pwdCtrl = TextEditingController();
 
   @override
   void dispose() {
-    _idCtrl.dispose();
+    _nameCtrl.dispose();
     _pwdCtrl.dispose();
     super.dispose();
   }
 
   void _join() async {
-    final id = _idCtrl.text.trim();
+    final name = _nameCtrl.text.trim();
     final pwd = _pwdCtrl.text.trim();
-    if (id.isEmpty || pwd.isEmpty) {
+    if (name.isEmpty || pwd.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('请输入群组 ID 和密码')),
+        const SnackBar(content: Text('请输入群组名称和密码')),
       );
       return;
     }
     final gp = context.read<GroupProvider>();
-    final ok = await gp.joinGroup(id, pwd);
+    final ok = await gp.joinGroup(name, pwd);
     if (!mounted) return;
     if (ok) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -57,9 +57,9 @@ class _JoinGroupScreenState extends State<JoinGroupScreen> {
               const Text('输入群组信息加入', style: TextStyle(fontSize: 16)),
               const SizedBox(height: 24),
               TextField(
-                controller: _idCtrl,
+                controller: _nameCtrl,
                 decoration: const InputDecoration(
-                  labelText: '群组 ID',
+                  labelText: '群组名称',
                   prefixIcon: Icon(Icons.group),
                   border: OutlineInputBorder(),
                 ),

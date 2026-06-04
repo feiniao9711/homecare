@@ -1,14 +1,25 @@
 import 'dart:convert';
+import 'dart:io' show HttpClient;
 import 'package:http/http.dart' as http;
+import 'package:http/io_client.dart';
 
 class ApiException implements Exception {
   final String message;
   ApiException(this.message);
+
+  @override
+  String toString() => message;
 }
 
 class ApiService {
-  final http.Client _client = http.Client();
+  late final http.Client _client;
   String? _token;
+
+  ApiService() {
+    final ioClient = HttpClient()
+      ..badCertificateCallback = (cert, host, port) => true;
+    _client = IOClient(ioClient);
+  }
 
   void setToken(String? token) {
     _token = token;

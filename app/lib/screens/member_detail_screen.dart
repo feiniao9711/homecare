@@ -87,51 +87,57 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
               ),
               const SizedBox(height: 16),
               // 操作按钮
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  icon: const Icon(Icons.location_on),
-                  label: const Text('查看实时位置'),
-                  onPressed: () {
-                    final lp = context.read<LocationProvider>();
-                    if (lp.latest != null) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => MapScreen(
-                            title: '${widget.userName} 的位置',
-                            latitude: lp.latest!.latitude,
-                            longitude: lp.latest!.longitude,
-                          ),
+              Consumer<LocationProvider>(
+                builder: (_, lp, __) {
+                  return Column(
+                    children: [
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.location_on),
+                          label: const Text('查看实时位置'),
+                          onPressed: lp.latest != null
+                              ? () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => MapScreen(
+                                        title: '${widget.userName} 的位置',
+                                        latitude: lp.latest!.latitude,
+                                        longitude: lp.latest!.longitude,
+                                      ),
+                                    ),
+                                  );
+                                }
+                              : null,
                         ),
-                      );
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('暂无位置信息')),
-                      );
-                    }
-                  },
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  icon: const Icon(Icons.timeline),
-                  label: const Text('最近轨迹'),
-                  onPressed: () async {
-                    final lp = context.read<LocationProvider>();
-                    await lp.loadTrack(widget.userId);
-                    if (!mounted) return;
-                    if (lp.track.isEmpty) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('暂无轨迹数据')),
-                      );
-                      return;
-                    }
-                    _showTrackDialog(context, lp);
-                  },
-                ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          icon: const Icon(Icons.timeline),
+                          label: const Text('最近轨迹'),
+                          onPressed: lp.latest != null
+                              ? () async {
+                                  final messenger = ScaffoldMessenger.of(context);
+                                  await lp.loadTrack(widget.userId);
+                                  if (!mounted) return;
+                                  if (lp.track.isEmpty) {
+                                    messenger.showSnackBar(
+                                      const SnackBar(content: Text('暂无轨迹数据')),
+                                    );
+                                    return;
+                                  }
+                                  if (!context.mounted) return;
+                                  _showTrackDialog(context, lp);
+                                }
+                              : null,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -182,7 +188,6 @@ class _MemberDetailScreenState extends State<MemberDetailScreen> {
                       title: '${widget.userName} 轨迹',
                       latitude: lp.track.first.latitude,
                       longitude: lp.track.first.longitude,
-                      trackPoints: lp.track,
                     ),
                   ),
                 );

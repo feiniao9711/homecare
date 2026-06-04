@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:homecare/providers/auth_provider.dart';
+import 'package:homecare/services/background_task.dart';
 import 'package:homecare/screens/home_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -32,6 +33,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final ok = await auth.register(widget.phone, name);
     if (!mounted) return;
     if (ok) {
+      startBackgroundLocation();
+      if (!mounted) return;
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const HomeScreen()),

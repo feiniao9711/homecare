@@ -32,13 +32,13 @@ class GroupProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> joinGroup(String groupId, String password) async {
+  Future<bool> joinGroup(String groupName, String password) async {
     _loading = true;
     _error = null;
     notifyListeners();
     try {
       await _api.post('${ApiConfig.groups}/join', {
-        'group_id': groupId,
+        'group_name': groupName,
         'password': password,
       });
       await loadMyGroups();

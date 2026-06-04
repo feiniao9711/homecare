@@ -16,6 +16,7 @@ class LocationProvider extends ChangeNotifier {
   bool get loading => _loading;
 
   Future<void> loadLatest(int userId) async {
+    _latest = null;
     _loading = true;
     notifyListeners();
     try {
@@ -29,6 +30,7 @@ class LocationProvider extends ChangeNotifier {
   }
 
   Future<void> loadTrack(int userId) async {
+    _track = [];
     _loading = true;
     notifyListeners();
     try {

@@ -15,6 +15,11 @@ async function findById(id) {
   return rows[0] || null;
 }
 
+async function findByName(name) {
+  const [rows] = await pool.query('SELECT * FROM groups_ WHERE name = ?', [name]);
+  return rows[0] || null;
+}
+
 async function findAll() {
   const [rows] = await pool.query('SELECT * FROM groups_ ORDER BY created_at DESC');
   return rows;
@@ -76,4 +81,4 @@ async function isMember(groupId, userId) {
   return rows.length > 0;
 }
 
-module.exports = { create, findById, findAll, updatePassword, addMember, removeMember, getUserGroups, getMembers, isMember };
+module.exports = { create, findById, findByName, findAll, updatePassword, addMember, removeMember, getUserGroups, getMembers, isMember };

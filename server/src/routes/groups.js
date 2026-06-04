@@ -10,10 +10,10 @@ const { sha512 } = require('../services/crypto');
 const router = express.Router();
 
 // 密码失败计数器（内存，5分钟过期）
-const failCounts = new Map(); // key: `${phone}_${groupId}`, value: { count, expires }
+const failCounts = new Map(); // key: `${phone}_${groupName}`, value: { count, expires }
 
-function recordFail(phone, groupId) {
-  const key = `${phone}_${groupId}`;
+function recordFail(phone, groupName) {
+  const key = `${phone}_${groupName}`;
   const now = Date.now();
   const record = failCounts.get(key);
   if (!record || now > record.expires) {
@@ -24,8 +24,8 @@ function recordFail(phone, groupId) {
   return record.count;
 }
 
-function clearFails(phone, groupId) {
-  failCounts.delete(`${phone}_${groupId}`);
+function clearFails(phone, groupName) {
+  failCounts.delete(`${phone}_${groupName}`);
 }
 
 // 添加黑名单并通知
@@ -42,28 +42,28 @@ async function addToBlacklist(phone, uniqueName, attemptedPassword) {
 
 // 加入群组
 router.post('/join', userAuth, async (req, res) => {
-  const { group_id, password } = req.body;
-  if (!group_id || !password) return fail(res, '参数不完整');
+  const { group_name, password } = req.body;
+  if (!group_name || !password) return fail(res, '参数不完整');
 
-  const group = await groupModel.findById(group_id);
+  const group = await groupModel.findByName(group_name);
   if (!group) return fail(res, '群组不存在');
 
-  const isMember = await groupModel.isMember(group_id, req.user.id);
+  const isMember = await groupModel.isMember(group.id, req.user.id);
   if (isMember) return fail(res, '你已经是该群组的成员');
 
   const valid = bcrypt.compareSync(password, group.password_hash);
   if (!valid) {
-    const failCount = recordFail(req.user.phone, group_id);
+    const failCount = recordFail(req.user.phone, group_name);
     if (failCount >= 3) {
       await addToBlacklist(req.user.phone, req.user.unique_name, password);
-      clearFails(req.user.phone, group_id);
+      clearFails(req.user.phone, group_name);
       return fail(res, '密码连续错误3次，你已被列入黑名单', 403);
     }
     return fail(res, `密码错误，还剩 ${3 - failCount} 次机会`);
   }
 
-  clearFails(req.user.phone, group_id);
-  await groupModel.addMember(group_id, req.user.id);
+  clearFails(req.user.phone, group_name);
+  await groupModel.addMember(group.id, req.user.id);
   return success(res, null, '加入群组成功');
 });
 

@@ -19,6 +19,27 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// 请求日志中间件
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const ms = Date.now() - start;
+    // 跳过静态文件请求的日志
+    if (!req.path.startsWith('/api/')) return;
+    console.log(`[API] ${req.method} ${req.path} → ${res.statusCode} (${ms}ms)`);
+    if (req.method === 'POST' && req.body && Object.keys(req.body).length > 0) {
+      // 只打印关键字段，不打印敏感信息
+      const { latitude, longitude, ...rest } = req.body;
+      if (latitude != null || longitude != null) {
+        console.log(`  └ body: { latitude: ${latitude}, longitude: ${longitude} }`);
+      } else {
+        console.log(`  └ body: ${JSON.stringify(rest)}`);
+      }
+    }
+  });
+  next();
+});
+
 // 全局速率限制
 const limiter = rateLimit({
   windowMs: 1 * 60 * 1000, // 1分钟
@@ -38,8 +59,25 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', time: new Date().toISOString() });
 });
 
+// Web 管理端路由
+app.get('/admin/login', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'web', 'login.html'));
+});
+app.get('/admin/dashboard', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'web', 'dashboard.html'));
+});
+app.get('/admin', (req, res) => {
+  res.redirect('/admin/login');
+});
+
 // Web 管理端静态文件
 app.use('/admin', express.static(path.join(__dirname, '..', 'web')));
+
+// 全局错误处理
+app.use((err, req, res, next) => {
+  console.error('[ERROR]', err.message || err);
+  res.status(err.status || 500).json({ code: 500, message: err.message || '服务器内部错误' });
+});
 
 // 启动定时清理任务
 startCleanupJobs();

@@ -36,6 +36,9 @@ router.post('/groups', adminAuth, async (req, res) => {
   if (!name || !password) return fail(res, '参数不完整');
   if (password.length < 4) return fail(res, '群组密码至少4个字符');
 
+  const existing = await groupModel.findByName(name);
+  if (existing) return fail(res, '群组名称已存在');
+
   const passwordHash = bcrypt.hashSync(password, 10);
   const groupId = await groupModel.create(name, passwordHash, req.admin.id);
   return success(res, { group_id: groupId, name, password }, '群组创建成功');
